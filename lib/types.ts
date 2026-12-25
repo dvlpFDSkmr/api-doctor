@@ -1,5 +1,3 @@
-export type Role = "USER" | "ADMIN";
-
 // What the AI writes about one check.
 export type Report = {
   byAi: boolean;
@@ -35,5 +33,4 @@ export interface CurrentUser {
   id: number;
   name: string;
   email: string;
-  role: Role;
 }

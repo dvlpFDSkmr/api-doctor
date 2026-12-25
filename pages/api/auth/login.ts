@@ -15,12 +15,11 @@ export default api(async (req, res) => {
   const password = readText(body.password, "Password", 8, 72);
   if (!isEmail(email)) throw new AppError(400, "Email not valid");
 
-  const role = body.role === "ADMIN" ? "ADMIN" : "USER";
   const user = await prisma.user.findUnique({ where: { email } });
   const isCorrect = user ? await verifyPassword(password, user.passwordHash) : false;
 
-  if (!user || !isCorrect || user.role !== role) {
-    throw new AppError(401, "Email, password or role is incorrect");
+  if (!user || !isCorrect) {
+    throw new AppError(401, "Email or password is incorrect");
   }
 
   const token = signToken({ userId: user.id });

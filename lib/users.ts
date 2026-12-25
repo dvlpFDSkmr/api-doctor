@@ -3,8 +3,8 @@ import type { CurrentUser } from "./types";
 
 export type SafeUser = Omit<User, "passwordHash">;
 
-// Only these four fields ever reach the browser.
+// Only these three fields ever reach the browser.
 export function toCurrentUser(user: SafeUser): CurrentUser {
-  const { id, name, email, role } = user;
-  return { id, name, email, role };
+  const { id, name, email } = user;
+  return { id, name, email };
 }
