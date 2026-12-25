@@ -32,7 +32,6 @@ model Monitor {
   id        Int      @id @default(autoincrement())
   name      String
   url       String
-  isPaused  Boolean  @default(false)
   createdAt DateTime @default(now())
   userId    Int
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -42,22 +41,17 @@ model Monitor {
 }
 
 model Check {
-  id             Int         @id @default(autoincrement())
-  status         CheckStatus
-  statusCode     Int?
-  firstByteMs    Int?
-  totalMs        Int
-  score          Int
-  error          String?
-  https          Boolean
-  redirected     Boolean
-  sizeKb         Int
-  compression    String?
-  caching        String?
-  missingHeaders String[]
-  createdAt      DateTime    @default(now())
-  monitorId      Int
-  monitor        Monitor     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
-
-  @@index([monitorId, createdAt])
+  id          Int         @id @default(autoincrement())
+  status      CheckStatus
+  statusCode  Int?
+  totalMs     Int
+  sizeKb      Int
+  https       Boolean
+  compressed  Boolean
+  safeHeaders Boolean
+  score       Int
+  report      Json        @default("{}")
+  createdAt   DateTime    @default(now())
+  monitorId   Int
+  monitor     Monitor     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
 }

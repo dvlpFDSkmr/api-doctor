@@ -1,31 +1,29 @@
+import { checkWebsite } from "@/lib/checkWebsite";
 import { AppError } from "@/lib/errors";
 import { allowMethods, authed } from "@/lib/middleware";
-import { listMonitors, newestChecks } from "@/lib/monitors";
 import { prisma } from "@/lib/prisma";
-import { readUrl } from "@/lib/url";
 import { readText } from "@/lib/validation";
 
+// POST /api/monitors
 export default authed(async (req, res) => {
-  allowMethods(req, res, "GET", "POST");
+  allowMethods(req, res, "POST");
   const userId = req.user.id;
 
-  if (req.method === "GET") {
-    const monitors = await listMonitors(userId);
-    res.status(200).json({ monitors });
-    return;
-  }
+  // "example.com" becomes "https://example.com".
+  let text = readText(req.body?.url, "Address", 3, 500);
+  if (!text.includes("://")) text = `https://${text}`;
+  if (!text.startsWith("http") || !URL.canParse(text)) throw new AppError(400, "That is not a valid web address");
+  const { href: url, host, pathname } = new URL(text);
+  const name = pathname === "/" ? host : host + pathname;
 
-  if (req.user.role === "ADMIN") throw new AppError(403, "Admins cannot monitor websites");
+  const facts = await checkWebsite(url);
 
-  const url = readUrl(req.body?.url);
-  const name = req.body.name ? readText(req.body.name, "Name", 1, 60) : new URL(url).hostname;
-
-  // Create it, or return the one that is already there.
+  // The same address twice gives the same monitor.
   const monitor = await prisma.monitor.upsert({
     where: { userId_url: { userId, url } },
     update: {},
     create: { name, url, userId },
-    include: { checks: newestChecks },
   });
-  res.status(201).json({ monitor });
+  const check = await prisma.check.create({ data: { ...facts, monitorId: monitor.id } });
+  res.status(201).json({ check });
 });

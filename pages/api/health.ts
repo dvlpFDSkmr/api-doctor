@@ -1,10 +1,10 @@
-import { allowedMethods, api } from "@/lib/middleware";
+import { allowMethods, api } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 
 // check whether server reached the DB/not
 // api ke andar poora handler hi paas kardiya
 export default api(async (req, res) => {
-  allowedMethods(req, res, "GET");
+  allowMethods(req, res, "GET");
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).send("ok");
