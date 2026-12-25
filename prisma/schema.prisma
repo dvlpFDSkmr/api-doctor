@@ -1,63 +1,63 @@
 generator client {
-    provider = "prisma-client"
-    output   = "../generated/prisma"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 enum Role {
-    USER
-    ADMIN
-}
-
-enum CheckStatus {
-    UP
-    SLOW
-    DOWN
+  USER
+  ADMIN
 }
 
 model User {
-    id           Int       @id @default(autoincrement())
-    name         String
-    email        String    @unique
-    passwordHash String
-    role         Role      @default(USER)
-    createdAt    DateTime  @default(now())
-    // It is not a column. It only lets you write queries from the user's side
-    monitors     Monitor[]
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  monitors     Monitor[]
+}
+
+enum CheckStatus {
+  UP
+  SLOW
+  DOWN
 }
 
 model Monitor {
-    id             Int      @id @default(autoincrement())
-    name           String
-    url            String
-    domain         String
-    expectedStatus Int      @default(200)
-    slowMs         Int      @default(1000)
-    isPaused       Boolean  @default(false)
-    createdAt      DateTime @default(now())
-    userId         Int
-    user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-    checks         Check[]
+  id        Int      @id @default(autoincrement())
+  name      String
+  url       String
+  isPaused  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checks    Check[]
 
-    @@unique([userId, url])
-    @@index([domain])
+  @@unique([userId, url])
 }
 
 model Check {
-    id          Int         @id @default(autoincrement())
-    status      CheckStatus
-    statusCode  Int?
-    firstByteMs Int?
-    totalMs     Int
-    score       Int
-    error       String?
-    vitals      Json
-    createdAt   DateTime    @default(now())
-    monitorId   Int
-    monitor     Monitor     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  id             Int         @id @default(autoincrement())
+  status         CheckStatus
+  statusCode     Int?
+  firstByteMs    Int?
+  totalMs        Int
+  score          Int
+  error          String?
+  https          Boolean
+  redirected     Boolean
+  sizeKb         Int
+  compression    String?
+  caching        String?
+  missingHeaders String[]
+  createdAt      DateTime    @default(now())
+  monitorId      Int
+  monitor        Monitor     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
 
-    @@index([monitorId, createdAt])
+  @@index([monitorId, createdAt])
 }

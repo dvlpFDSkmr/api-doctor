@@ -2,12 +2,30 @@ export type Role = "USER" | "ADMIN";
 
 export type CheckStatus = "UP" | "SLOW" | "DOWN";
 
-// What the user may choose about a monitor.
-export interface MonitorInput {
+// One visit to a website.
+export interface CheckDTO {
+  id: number;
+  status: CheckStatus;
+  statusCode: number | null;
+  firstByteMs: number | null;
+  totalMs: number;
+  score: number;
+  error: string | null;
+  https: boolean;
+  redirected: boolean;
+  sizeKb: number;
+  compression: string | null;
+  caching: string | null;
+  missingHeaders: string[];
+  createdAt: string;
+}
+
+export interface MonitorDTO {
+  id: number;
   name: string;
   url: string;
-  expectedStatus: number;
-  slowMs: number;
+  isPaused: boolean;
+  checks: CheckDTO[]; // newest first
 }
 
 export interface CurrentUser {
