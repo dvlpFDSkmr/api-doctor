@@ -22,22 +22,39 @@ const SECURITY_HEADERS = [
 
 export async function measure(url: string): Promise<Measurement> {
   const start = Date.now();
-  const response = await fetch(url, { cache: "no-store" });
-  const firstByteMs = Date.now() - start;
 
-  const body = await response.arrayBuffer();
-  const totalMs = Date.now() - start;
+  try {
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    const firstByteMs = Date.now() - start;
 
-  return {
-    statusCode: response.status,
-    firstByteMs,
-    totalMs,
-    error: null,
-    https: response.url.startsWith("https:"),
-    redirected: response.redirected,
-    sizeKb: Math.ceil(body.byteLength / 1024),
-    compression: response.headers.get("content-encoding"),
-    caching: response.headers.get("cache-control"),
-    missingHeaders: SECURITY_HEADERS.filter((name) => !response.headers.has(name)),
-  };
+    const body = await response.arrayBuffer();
+    const totalMs = Date.now() - start;
+
+    return {
+      statusCode: response.status,
+      firstByteMs,
+      totalMs,
+      error: null,
+      https: response.url.startsWith("https:"),
+      redirected: response.redirected,
+      sizeKb: Math.ceil(body.byteLength / 1024),
+      compression: response.headers.get("content-encoding"),
+      caching: response.headers.get("cache-control"),
+      missingHeaders: SECURITY_HEADERS.filter((name) => !response.headers.has(name)),
+    };
+  } catch {
+    const totalMs = Date.now() - start;
+    return {
+      statusCode: null,
+      firstByteMs: null,
+      totalMs,
+      error: totalMs >= 5000 ? "No answer within 5 seconds" : "Could not connect",
+      https: url.startsWith("https:"),
+      redirected: false,
+      sizeKb: 0,
+      compression: null,
+      caching: null,
+      missingHeaders: [],
+    };
+  }
 }
