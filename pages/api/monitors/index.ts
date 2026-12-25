@@ -14,7 +14,10 @@ export default authed(async (req, res) => {
   let text = readText(req.body?.url, "Address", 3, 500);
   if (!text.includes("://")) text = `https://${text}`;
   if (!text.startsWith("http") || !URL.canParse(text)) throw new AppError(400, "That is not a valid web address");
-  const { href: url, host, pathname } = new URL(text);
+  
+  const { href: url, host, hostname, pathname } = new URL(text);
+  // A real domain has a dot, like "example.com". Only localhost has none.
+  if (!hostname.includes(".") && hostname !== "localhost") throw new AppError(400, "That is not a valid web address");
   const name = pathname === "/" ? host : host + pathname;
 
   const facts = await checkWebsite(url);

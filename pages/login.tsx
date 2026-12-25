@@ -1,25 +1,12 @@
-import {
-  Button,
-  Container,
-  List,
-  Paper,
-  PasswordInput,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  ThemeIcon,
-  Title,
-} from "@mantine/core";
-import { IconCheck } from "@tabler/icons-react";
+import { Button, Container, Paper, PasswordInput, Text, TextInput, Title } from "@mantine/core";
+import { IconLock, IconLogin, IconMail, IconUser } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
 import { send } from "@/lib/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState("login"); // "login" or "register"
+  const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,57 +14,76 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    setError("");
     try {
-      await send("POST", `/api/auth/${mode}`, { name, email, password });
+      if (isRegister) {
+        await send("POST", "/api/auth/register", { name, email, password });
+      } else {
+        await send("POST", "/api/auth/login", { email, password });
+      }
       router.push("/");
     } catch (problem) {
       setError((problem as Error).message);
     }
   }
 
-  return (
-    <Container size="md" py={100}>
-      <SimpleGrid cols={2} spacing={60}>
-        <Stack justify="center">
-          <Title fz={44}>Find out what is wrong with your website.</Title>
-          <Text c="dimmed" fz="lg">
-            API Doctor checks it, scores it, and explains it.
-          </Text>
-          <List
-            spacing="sm"
-            icon={
-              <ThemeIcon size={22} radius="xl">
-                <IconCheck size={14} />
-              </ThemeIcon>
-            }>
-            <List.Item>Real measurements and a score out of 100</List.Item>
-            <List.Item>An AI explains the cause and the fix</List.Item>
-            <List.Item>A PDF report that you can share</List.Item>
-          </List>
-        </Stack>
+  function switchForm() {
+    setIsRegister(!isRegister);
+    setError("");
+  }
 
-        <Paper withBorder shadow="sm" p="xl">
-          <form onSubmit={handleSubmit}>
-            <Stack>
-              <SegmentedControl
-                value={mode}
-                onChange={setMode}
-                data={[
-                  { value: "login", label: "Log in" },
-                  { value: "register", label: "Register" },
-                ]}
-              />
-              {mode === "register" && (
-                <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-              )}
-              <TextInput label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              {error && <Text c="red">{error}</Text>}
-              <Button type="submit">{mode === "register" ? "Create account" : "Log in"}</Button>
-            </Stack>
-          </form>
-        </Paper>
-      </SimpleGrid>
+  return (
+    <Container size="xs" py={60}>
+      <Title ta="center">API Doctor</Title>
+      <Text ta="center" mb="lg">
+        Check a website, get a score and an AI report.
+      </Text>
+
+      <Paper withBorder p="lg">
+        <Title order={3} mb="md">
+          {isRegister ? "Register" : "Login"}
+        </Title>
+        <form onSubmit={handleSubmit}>
+          {isRegister && (
+            <TextInput
+              mb="sm"
+              label="Name"
+              leftSection={<IconUser size={16} />}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          )}
+          <TextInput
+            mb="sm"
+            label="Email"
+            type="email"
+            leftSection={<IconMail size={16} />}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <PasswordInput
+            mb="sm"
+            label="Password"
+            leftSection={<IconLock size={16} />}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          {error && (
+            <Text c="red" mb="sm">
+              {error}
+            </Text>
+          )}
+          <Button type="submit" fullWidth leftSection={<IconLogin size={16} />}>
+            {isRegister ? "Register" : "Login"}
+          </Button>
+        </form>
+        <Button variant="subtle" fullWidth mt="sm" onClick={switchForm}>
+          {isRegister ? "I already have an account" : "Create a new account"}
+        </Button>
+      </Paper>
     </Container>
   );
 }

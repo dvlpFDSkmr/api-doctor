@@ -31,6 +31,8 @@ export async function checkWebsite(url: string) {
     });
   } catch (error) {
     if (String(error).includes("is not allowed")) throw new AppError(400, "Private addresses are not allowed");
+    if (axios.isAxiosError(error) && error.code === "ENOTFOUND")
+      throw new AppError(400, "This website does not exist. Check the spelling.");
     return addScore({
       statusCode: null,
       totalMs: Date.now() - start,
