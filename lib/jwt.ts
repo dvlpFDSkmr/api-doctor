@@ -18,6 +18,7 @@ export function signToken(payload: TokenPayload): string {
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
+    // jwt decode does not check the signature
     const decoded = jwt.verify(token, getSecret()) as jwt.JwtPayload & TokenPayload;
     return { userId: decoded.userId };
   } catch {
