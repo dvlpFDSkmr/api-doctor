@@ -1,3 +1,4 @@
+import { writeReport } from "@/lib/ai";
 import { checkWebsite } from "@/lib/checkWebsite";
 import { AppError } from "@/lib/errors";
 import { allowMethods, authed } from "@/lib/middleware";
@@ -17,6 +18,7 @@ export default authed(async (req, res) => {
   const name = pathname === "/" ? host : host + pathname;
 
   const facts = await checkWebsite(url);
+  const report = await writeReport(facts);
 
   // The same address twice gives the same monitor.
   const monitor = await prisma.monitor.upsert({
@@ -24,6 +26,6 @@ export default authed(async (req, res) => {
     update: {},
     create: { name, url, userId },
   });
-  const check = await prisma.check.create({ data: { ...facts, monitorId: monitor.id } });
+  const check = await prisma.check.create({ data: { ...facts, report, monitorId: monitor.id } });
   res.status(201).json({ check });
 });
