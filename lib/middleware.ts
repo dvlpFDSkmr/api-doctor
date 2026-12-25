@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { AppError } from "./errors";
+import { SafeUser } from "./users";
+import { getUserFromCookies } from "./auth";
 
 export type Handler = (req: NextApiRequest, res: NextApiResponse) => Promise<void> | void;
 
@@ -37,4 +39,18 @@ export function allowedMethods(req: NextApiRequest, res: NextApiResponse, ...met
   throw new AppError(405, `Method ${req.method} not allowed`);
 }
 
+
+export type AuthedRequest = NextApiRequest & { user: SafeUser };
+export type AuthedHandler = (req: AuthedRequest, res: NextApiResponse) => Promise<void> | void;
+
+export function withAuth(handler: AuthedHandler): Handler {
+  return async (req, res) => {
+    const user = await getUserFromCookies(req);
+    if (!user) throw new AppError(401, "Please log in");
+    await handler(Object.assign(req, { user }), res);
+    // Object.assign(req, { user }) adds the field to the same request object and returns it. TypeScript gives the result the type NextApiRequest & { user: SafeUser } , which is our AuthedRequest .
+  };
+}
+
 export const api = (handler: Handler): Handler => withLogger(withError(handler));
+export const authed = (handler: AuthedHandler): Handler => api(withAuth(handler));
