@@ -1,3 +1,14 @@
 body {
   background: var(--mantine-color-gray-1);
 }
+
+/* For the PDF */
+@media print {
+  body {
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,6 +1,6 @@
 import { Button, Container, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconStethoscope } from "@tabler/icons-react";
+import { IconSparkles, IconStethoscope } from "@tabler/icons-react";
 import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
@@ -27,6 +27,7 @@ export default function HomePage({ name, monitors }: { name: string; monitors: M
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(""); // which button is working right now
+  const [advice, setAdvice] = useState("Which website needs me first?");
 
   // Every button does the same: work, show an error if there is one, load the page data again.
   async function run(button: string, work: () => Promise<void>) {
@@ -47,6 +48,22 @@ export default function HomePage({ name, monitors }: { name: string; monitors: M
       setUrl("");
     });
   }
+
+  function handleAskAi() {
+    run("ai", async () => {
+      const { summary } = await send("POST", "/api/summary");
+      setAdvice(summary);
+    });
+  }
+
+  const last = monitors.map((monitor) => monitor.checks[0]); // the newest check of each
+  const average = (numbers: number[]) => Math.round(numbers.reduce((sum, n) => sum + n, 0) / numbers.length);
+  const stats = [
+    { label: "Websites", value: monitors.length },
+    { label: "Down right now", value: last.filter((check) => check.status === "DOWN").length },
+    { label: "Average score", value: average(last.map((check) => check.score)) },
+    { label: "Average time", value: `${average(last.map((check) => check.totalMs))} ms` },
+  ];
 
   async function handleLogout() {
     await send("POST", "/api/auth/logout");
@@ -94,6 +111,33 @@ export default function HomePage({ name, monitors }: { name: string; monitors: M
           <Text ta="center" c="dimmed" py={60}>
             No websites yet. Type your first one above.
           </Text>
+        )}
+
+        {monitors.length > 0 && (
+          <>
+            <SimpleGrid cols={4}>
+              {stats.map(({ label, value }) => (
+                <Paper key={label} withBorder p="md">
+                  <Text size="sm" c="dimmed">
+                    {label}
+                  </Text>
+                  <Text fz={26} fw={700}>
+                    {value}
+                  </Text>
+                </Paper>
+              ))}
+            </SimpleGrid>
+
+            <Paper withBorder p="md" bg="indigo.0">
+              <Group wrap="nowrap">
+                <IconSparkles color="var(--mantine-color-indigo-6)" style={{ flexShrink: 0 }} />
+                <Text flex={1}>{advice}</Text>
+                <Button variant="white" loading={busy === "ai"} onClick={handleAskAi}>
+                  Ask AI
+                </Button>
+              </Group>
+            </Paper>
+          </>
         )}
 
         <SimpleGrid cols={2}>
