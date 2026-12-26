@@ -1,4 +1,4 @@
-import { Alert, Button, Container, Divider, Group, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Button, Container, Divider, Group, Paper, SimpleGrid, Text, TextInput, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconLogout, IconSearch, IconSparkles, IconWorld } from "@tabler/icons-react";
 import type { GetServerSideProps } from "next";
@@ -10,17 +10,17 @@ import { send } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
 import type { Monitor } from "@/lib/types";
 
-// Runs on the server, before the page is sent.
+// runs on the server before the page opens
 export const getServerSideProps: GetServerSideProps = async ({ req }) => {
   const user = await getUserFromCookies(req);
   if (!user) return { redirect: { destination: "/login", permanent: false } };
 
   const monitors = await prisma.monitor.findMany({
-    where: { userId: user.id, checks: { some: {} } }, // with at least one check
+    where: { userId: user.id, checks: { some: {} } },
     include: { checks: { orderBy: { id: "desc" }, take: 20 } },
     orderBy: { id: "desc" },
   });
-  return { props: { name: user.name, monitors: JSON.parse(JSON.stringify(monitors)) } }; // dates become text
+  return { props: { name: user.name, monitors: JSON.parse(JSON.stringify(monitors)) } };
 };
 
 interface Props {
@@ -34,7 +34,7 @@ export default function HomePage({ name, monitors }: Props) {
   const [advice, setAdvice] = useState("Ask the AI which website you should fix first.");
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
-  const [checkingId, setCheckingId] = useState(0); // id of the website that is being checked
+  const [checkingId, setCheckingId] = useState(0); // which website is being checked
 
   function showError(error: unknown) {
     notifications.show({ color: "red", message: (error as Error).message });
@@ -46,7 +46,7 @@ export default function HomePage({ name, monitors }: Props) {
     try {
       await send("POST", "/api/monitors", { url });
       setUrl("");
-      await router.replace("/"); // load the page data again
+      await router.replace("/"); // reload the data
     } catch (error) {
       showError(error);
     }
@@ -89,7 +89,7 @@ export default function HomePage({ name, monitors }: Props) {
     router.push("/login");
   }
 
-  // Numbers for the top of the page
+  // count the stats
   let down = 0;
   let totalScore = 0;
   let totalTime = 0;
@@ -103,7 +103,7 @@ export default function HomePage({ name, monitors }: Props) {
   const averageTime = Math.round(totalTime / monitors.length);
 
   return (
-    <Container size="lg" py="md">
+    <Container size="xl" py="lg">
       <Group justify="space-between">
         <Title order={2}>API Doctor</Title>
         <Group>
@@ -138,12 +138,24 @@ export default function HomePage({ name, monitors }: Props) {
           </Alert>
 
           <Title order={3} mb="xs">My websites</Title>
-          <Group mb="md">
-            <Text>Total: <b>{monitors.length}</b></Text>
-            <Text>Down: <b>{down}</b></Text>
-            <Text>Average score: <b>{averageScore}</b></Text>
-            <Text>Average time: <b>{averageTime} ms</b></Text>
-          </Group>
+          <SimpleGrid cols={4} mb="lg">
+            <Paper p="md" ta="center" bg="blue.1">
+              <Text>Total websites</Text>
+              <Text fz={32} fw={700}>{monitors.length}</Text>
+            </Paper>
+            <Paper p="md" ta="center" bg="red.1">
+              <Text>Down</Text>
+              <Text fz={32} fw={700}>{down}</Text>
+            </Paper>
+            <Paper p="md" ta="center" bg="green.1">
+              <Text>Average score</Text>
+              <Text fz={32} fw={700}>{averageScore}/100</Text>
+            </Paper>
+            <Paper p="md" ta="center" bg="yellow.1">
+              <Text>Average time</Text>
+              <Text fz={32} fw={700}>{averageTime} ms</Text>
+            </Paper>
+          </SimpleGrid>
 
           <MonitorTable monitors={monitors} checkingId={checkingId} onCheck={handleCheckAgain} onDelete={handleDelete} />
         </>

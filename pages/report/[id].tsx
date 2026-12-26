@@ -26,11 +26,12 @@ interface Props {
 }
 
 // One row of the measurements table
-function Row({ label, value, isGood }: { label: string; value: string; isGood: boolean }) {
+function Row({ label, value, expected, isGood }: { label: string; value: string; expected: string; isGood: boolean }) {
   return (
     <Table.Tr>
       <Table.Td>{label}</Table.Td>
       <Table.Td>{value}</Table.Td>
+      <Table.Td>{expected}</Table.Td>
       <Table.Td>{isGood ? <IconCheck color="green" /> : <IconX color="red" />}</Table.Td>
     </Table.Tr>
   );
@@ -93,13 +94,21 @@ export default function ReportPage({ check }: Props) {
 
       <Title order={4} mt="lg" mb="xs">Measurements</Title>
       <Table withTableBorder>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>What we checked</Table.Th>
+            <Table.Th>Your website</Table.Th>
+            <Table.Th>What we want</Table.Th>
+            <Table.Th>Result</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
         <Table.Tbody>
-          <Row label="Status code" value={String(check.statusCode ?? "No answer")} isGood={check.status !== "DOWN"} />
-          <Row label="Response time" value={`${check.totalMs} ms`} isGood={check.totalMs <= 1000} />
-          <Row label="Page size" value={`${check.sizeKb} KB`} isGood={check.sizeKb <= 2000} />
-          <Row label="HTTPS" value={check.https ? "Yes" : "No"} isGood={check.https} />
-          <Row label="Compression" value={check.compressed ? "On" : "Off"} isGood={check.compressed} />
-          <Row label="Security headers" value={check.safeHeaders ? "Yes" : "Missing"} isGood={check.safeHeaders} />
+          <Row label="Status code" value={String(check.statusCode ?? "No answer")} expected="Below 400" isGood={check.status !== "DOWN"} />
+          <Row label="Response time" value={`${check.totalMs} ms`} expected="1000 ms or less" isGood={check.totalMs <= 1000} />
+          <Row label="Page size" value={`${check.sizeKb} KB`} expected="2000 KB or less" isGood={check.sizeKb <= 2000} />
+          <Row label="HTTPS" value={check.https ? "Yes" : "No"} expected="Yes" isGood={check.https} />
+          <Row label="Compression" value={check.compressed ? "On" : "Off"} expected="On" isGood={check.compressed} />
+          <Row label="Security headers" value={check.safeHeaders ? "Yes" : "Missing"} expected="Yes" isGood={check.safeHeaders} />
         </Table.Tbody>
       </Table>
 
