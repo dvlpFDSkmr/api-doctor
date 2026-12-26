@@ -44,32 +44,34 @@ I built API Doctor to learn how to work with things I don't control: other peopl
 ```mermaid
 flowchart LR
     A[Address] --> B[Visit the website]
-    B --> C[Score it with fixed rules]
-    C --> D[AI explains the result]
-    D --> E[(Save to PostgreSQL)]
-    E --> F[Dashboard, report, PDF]
+    B --> C[Score it with 5 questions]
+    C --> D[(Save to PostgreSQL)]
+    D --> E[Dashboard]
+    E --> F[Open the report]
+    F --> G[AI explains the result]
+    G --> D
 ```
 
 1. The server cleans the address, so `example.com` becomes `https://example.com`.
 2. It visits the website and stops waiting after 5 seconds.
-3. Fixed rules turn the measurements into a status and a score.
-4. The measurements go to Gemini, which answers with JSON. The app checks that nothing is missing before using it.
-5. The measurements, the score and the report are saved together.
+3. Five yes/no questions give the score, and the check is saved.
+4. When a report is opened for the first time, Gemini writes it as JSON and it is saved.
+5. The next time, the saved report opens directly.
 
 ### The score
 
-| Rule | Points |
+| Question | Points |
 |---|---|
-| The website works | 40 |
-| It answers within 1 second | 20 |
-| It uses HTTPS | 20 |
-| It compresses its files | 10 |
-| It sends basic security headers | 10 |
+| Does the website work? | 20 |
+| Does it answer within 2 seconds? | 20 |
+| Does it use HTTPS? | 20 |
+| Does it compress its files? | 20 |
+| Does it send a security header (`X-Frame-Options`)? | 20 |
 
 | Status | Meaning |
 |---|---|
-| `UP` | Works and answers within 1 second |
-| `SLOW` | Works, but needs more than 1 second |
+| `UP` | Works and answers within 2 seconds |
+| `SLOW` | Works, but needs more than 2 seconds |
 | `DOWN` | No answer, or a status code of 400 or higher. The score is 0. |
 
 The AI never decides the score. It only explains it.
@@ -139,7 +141,7 @@ The project has its own small websites for testing. They only exist during devel
 | Address | What it does |
 |---|---|
 | `http://localhost:3000/api/mock/ok` | Fast and healthy |
-| `http://localhost:3000/api/mock/slow` | Answers after 2 seconds |
+| `http://localhost:3000/api/mock/slow` | Answers after 3 seconds |
 | `http://localhost:3000/api/mock/error` | Answers with `503` |
 | `http://localhost:3000/api/mock/hang` | Doesn't answer in time |
 | `http://localhost:3000/api/mock/redirect` | Redirects to the healthy one |
@@ -169,12 +171,12 @@ Errors from these routes use the same shape:
 
 ```
 api-doctor/
-├── components/        MonitorCard, ScoreRing
+├── components/        MonitorCard
 ├── lib/
 │   ├── checkWebsite.ts    visit, score and SSRF protection
 │   ├── ai.ts              prompts, AI reports and standard advice
 │   ├── client.ts          requests from the browser
-│   └── ...                auth, jwt, cookies, password, middleware, validation, errors
+│   └── ...                auth, jwt, cookies, password, prisma, types
 ├── pages/
 │   ├── api/
 │   │   ├── auth/      register, login, logout, me
@@ -191,12 +193,12 @@ api-doctor/
 
 ## What I learned
 
-- Calling an AI from the server, asking for JSON and checking the answer before using it
+- Calling an AI from the server and asking for JSON
 - Planning for failure: time limits, a fallback for the AI, and treating "the website is down" as a result, not a crash
 - What SSRF is, and why checking only the text of an address isn't enough
 - Loading page data on the server with `getServerSideProps`
 - Modelling related tables (User → Monitors → Checks) with Prisma
-- Writing middleware as functions that wrap other functions
+- Checking the login on the server in every private route
 - Building a clean interface quickly with a component library
 - Turning a normal page into a PDF with print CSS
 

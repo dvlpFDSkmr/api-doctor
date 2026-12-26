@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { wait } from "next/dist/lib/wait";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -21,7 +20,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ message: "I am healthy" });
 
     case "slow":
-      await wait(3000);
+      await delay(3000);
       return res.status(200).json({ message: "Sorry I am late" });
 
     case "error":
@@ -33,7 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).send("x".repeat(6 * 1024 * 1024));
 
     case "hang":
-      await wait(60000); // 1 min delay
+      await delay(60000); // 1 min delay
       return res.status(200).json({ message: "Is anyone still there?" });
 
     case "redirect":

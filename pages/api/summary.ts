@@ -1,29 +1,30 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import { askAi } from "@/lib/ai";
-import { AppError } from "@/lib/errors";
-import { allowMethods, authed } from "@/lib/middleware";
+import { getUserFromCookies } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-const PROMPT = `You are a web expert. You get the last checks of all websites of one owner as JSON, newest first.
-Say which website needs attention first, and why. If you see a pattern over time, mention it.
+const QUESTION = `You are a web expert. These are the last checks of all my websites, newest first.
+Which website needs attention first, and why?
 Answer in 2 or 3 short sentences of plain text. Never invent numbers.`;
 
-// POST /api/summary: the AI looks at all my websites.
-export default authed(async (req, res) => {
-  allowMethods(req, res, "POST");
-  const monitors = await prisma.monitor.findMany({
-    where: { userId: req.user.id },
-    select: {
-      name: true,
-      checks: {
-        orderBy: { id: "desc" },
-        take: 10,
-        select: { status: true, totalMs: true, score: true, createdAt: true },
-      },
-    },
+// POST /api/summary: the AI looks at all my websites
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
+
+  const user = await getUserFromCookies(req);
+  if (!user) return res.status(401).json({ error: "Please log in" });
+
+  const checks = await prisma.check.findMany({
+    where: { monitor: { userId: user.id } },
+    select: { status: true, totalMs: true, score: true, monitor: { select: { name: true } } },
+    orderBy: { id: "desc" },
+    take: 50,
   });
 
-  const summary = await askAi(PROMPT, monitors).catch(() => {
-    throw new AppError(503, "The AI cannot answer right now. Please try again later.");
-  });
-  res.status(200).json({ summary });
-});
+  try {
+    const summary = await askAi(QUESTION, checks);
+    res.status(200).json({ summary });
+  } catch {
+    res.status(503).json({ error: "The AI cannot answer right now. Please try again later." });
+  }
+}

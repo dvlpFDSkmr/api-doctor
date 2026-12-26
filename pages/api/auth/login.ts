@@ -1,29 +1,21 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import { buildAuthCookie } from "@/lib/cookies";
-import { AppError } from "@/lib/errors";
 import { signToken } from "@/lib/jwt";
-import { allowMethods, api } from "@/lib/middleware";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import { toCurrentUser } from "@/lib/users";
-import { isEmail, readText } from "@/lib/validation";
 
-export default api(async (req, res) => {
-  allowMethods(req, res, "POST");
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
 
-  const body = req.body ?? {};
-  const email = readText(body.email, "Email", 1, 200).toLowerCase();
-  const password = readText(body.password, "Password", 8, 72);
-  if (!isEmail(email)) throw new AppError(400, "Email not valid");
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  const isCorrect = user ? await verifyPassword(password, user.passwordHash) : false;
+  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  if (!user) return res.status(401).json({ error: "Email or password is incorrect" });
 
-  if (!user || !isCorrect) {
-    throw new AppError(401, "Email or password is incorrect");
-  }
+  const isCorrect = await verifyPassword(password, user.passwordHash);
+  if (!isCorrect) return res.status(401).json({ error: "Email or password is incorrect" });
 
-  const token = signToken({ userId: user.id });
-  res.setHeader("Set-Cookie", buildAuthCookie(token));
-
-  res.status(200).json({ user: toCurrentUser(user) });
-});
+  res.setHeader("Set-Cookie", buildAuthCookie(signToken({ userId: user.id })));
+  res.status(200).json({ message: "Logged in" });
+}

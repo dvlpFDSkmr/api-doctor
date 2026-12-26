@@ -1,23 +1,26 @@
-// What the AI writes about one check.
-export type Report = {
-  byAi: boolean;
-  summary: string;
-  details: string;
-  causes: string[];
-  fixes: { title: string; how: string }[];
-};
-
-// One visit to a website.
-export interface Check {
-  id: number;
+// What we measured on one visit
+export interface Facts {
   status: "UP" | "SLOW" | "DOWN";
   statusCode: number | null;
   totalMs: number;
   sizeKb: number;
   https: boolean;
   compressed: boolean;
-  safeHeaders: boolean;
+  safeHeaders: boolean; // only saved, not used for the score
   score: number;
+}
+
+// What the AI writes
+export interface Report {
+  byAi: boolean;
+  summary: string;
+  causes: string[];
+  fixes: { title: string; how: string }[];
+}
+
+// One visit, as it is saved in the database
+export interface Check extends Facts {
+  id: number;
   report: Report;
   createdAt: string;
 }
@@ -27,10 +30,4 @@ export interface Monitor {
   name: string;
   url: string;
   checks: Check[]; // newest first
-}
-
-export interface CurrentUser {
-  id: number;
-  name: string;
-  email: string;
 }

@@ -1,7 +1,9 @@
-import { allowMethods, authed } from "@/lib/middleware";
-import { toCurrentUser } from "@/lib/users";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getUserFromCookies } from "@/lib/auth";
 
-export default authed((req, res) => {
-  allowMethods(req, res, "GET");
-  res.status(200).json({ user: toCurrentUser(req.user) });
-});
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const user = await getUserFromCookies(req);
+  if (!user) return res.status(401).json({ error: "Please log in" });
+
+  res.status(200).json({ user });
+}

@@ -1,16 +1,12 @@
-import { allowMethods, api } from "@/lib/middleware";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { prisma } from "@/lib/prisma";
 
-// check whether server reached the DB/not
-// api ke andar poora handler hi paas kardiya
-export default api(async (req, res) => {
-  allowMethods(req, res, "GET");
+// Is the server alive, and can it reach the database?
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    res.status(200).send("ok");
-  } catch (error) {
-    console.log("[Health]", error);
-    // 503 : i am here but can not work RN
-    res.status(503).send("database unavailable");
+    await prisma.user.count();
+    res.status(200).json({ message: "ok" });
+  } catch {
+    res.status(503).json({ error: "Database unavailable" });
   }
-});
+}

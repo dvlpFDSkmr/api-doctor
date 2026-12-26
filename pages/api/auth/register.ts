@@ -1,33 +1,24 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import { buildAuthCookie } from "@/lib/cookies";
-import { AppError } from "@/lib/errors";
 import { signToken } from "@/lib/jwt";
-import { allowMethods, api } from "@/lib/middleware";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import { toCurrentUser } from "@/lib/users";
-import { isEmail, readText } from "@/lib/validation";
 
-export default api(async (req, res) => {
-  allowMethods(req, res, "POST");
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
 
-  const body = req.body ?? {};
-  const name = readText(body.name, "Name", 1, 50);
-  const email = readText(body.email, "Email", 1, 200).toLowerCase();
-  const password = readText(body.password, "Password", 8, 72);
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) return res.status(400).json({ error: "Name, email and password are required" });
+  if (!email.includes("@")) return res.status(400).json({ error: "Email not valid" });
+  if (password.length < 8) return res.status(400).json({ error: "Password needs at least 8 characters" });
 
-  if (!isEmail(email)) throw new AppError(400, "Email not valid");
+  const oldUser = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  if (oldUser) return res.status(409).json({ error: "An account with this email already exists" });
 
-  const isUserExisting = await prisma.user.findUnique({ where: { email } });
-  if (isUserExisting) throw new AppError(409, "An account with this email already exists");
+  const passwordHash = await hashPassword(password);
+  const user = await prisma.user.create({ data: { name, email: email.toLowerCase(), passwordHash } });
 
-  // create user
-  const user = await prisma.user.create({
-    data: { name, email, passwordHash: await hashPassword(password) },
-  });
-
-  const token = signToken({ userId: user.id });
-  res.setHeader("Set-Cookie", buildAuthCookie(token));
-
-  // never return [passwordHash]
-  return res.status(201).json({ user: toCurrentUser(user) });
-});
+  // log in directly after registering
+  res.setHeader("Set-Cookie", buildAuthCookie(signToken({ userId: user.id })));
+  res.status(201).json({ message: "Account created" });
+}

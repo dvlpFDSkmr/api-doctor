@@ -1,9 +1,9 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import { buildClearCookie } from "@/lib/cookies";
-import { allowMethods, api } from "@/lib/middleware";
 
-export default api(async (req, res) => {
-  allowMethods(req, res, "POST");
+export default function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
+
   res.setHeader("Set-Cookie", buildClearCookie());
-  // HTTP 204 No Content
-  res.status(204).end();
-});
+  res.status(200).json({ message: "Logged out" });
+}

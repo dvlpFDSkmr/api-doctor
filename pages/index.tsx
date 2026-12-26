@@ -10,17 +10,21 @@ import { send } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
 import type { Monitor } from "@/lib/types";
 
-// runs on the server before the page opens
+// SSR: runs on the server before the page opens
 export const getServerSideProps: GetServerSideProps = async ({ req }) => {
   const user = await getUserFromCookies(req);
   if (!user) return { redirect: { destination: "/login", permanent: false } };
 
+  // my websites, each with its last 20 checks
   const monitors = await prisma.monitor.findMany({
-    where: { userId: user.id, checks: { some: {} } },
+    where: { userId: user.id, checks: { some: {} } }, // with at least one check
     include: { checks: { orderBy: { id: "desc" }, take: 20 } },
     orderBy: { id: "desc" },
   });
-  return { props: { name: user.name, monitors: JSON.parse(JSON.stringify(monitors)) } };
+
+  // props can not hold dates, so we turn them into text
+  const plain = JSON.parse(JSON.stringify(monitors));
+  return { props: { name: user.name, monitors: plain } };
 };
 
 interface Props {
@@ -43,41 +47,23 @@ export default function HomePage({ name, monitors }: Props) {
   const [url, setUrl] = useState("");
   const [advice, setAdvice] = useState("Ask the AI which website you should fix first.");
   const [checking, setChecking] = useState(""); // the address that is being checked
-  const [writing, setWriting] = useState(0); // how many reports the AI is writing now
   const [aiLoading, setAiLoading] = useState(false);
 
   function showError(error: unknown) {
     notifications.show({ color: "red", message: (error as Error).message });
   }
 
-  // load the data again, but only if the user is still on this page
-  async function reload() {
-    if (window.location.pathname === "/") await router.replace("/");
-  }
-
   // used by "Diagnose" and by "Check again"
   async function checkWebsite(address: string) {
     setChecking(address);
     try {
-      const { check } = await send("POST", "/api/monitors", { url: address });
+      await send("POST", "/api/monitors", { url: address });
       setUrl("");
-      await reload();
-      writeReport(check.id); // no await: the AI works in the background
+      await router.replace("/"); // runs getServerSideProps again
     } catch (error) {
       showError(error);
     }
     setChecking("");
-  }
-
-  async function writeReport(checkId: number) {
-    setWriting((count) => count + 1);
-    try {
-      await send("POST", `/api/reports/${checkId}`);
-      await reload();
-    } catch (error) {
-      showError(error);
-    }
-    setWriting((count) => count - 1);
   }
 
   function handleSubmit(event: FormEvent) {
@@ -88,7 +74,7 @@ export default function HomePage({ name, monitors }: Props) {
   async function handleDelete(id: number) {
     try {
       await send("DELETE", `/api/monitors/${id}`);
-      await reload();
+      await router.replace("/");
     } catch (error) {
       showError(error);
     }
@@ -162,7 +148,7 @@ export default function HomePage({ name, monitors }: Props) {
                 key={monitor.id}
                 monitor={monitor}
                 loading={checking === monitor.url}
-                writing={writing > 0}
+                disabled={checking !== ""}
                 onCheck={() => checkWebsite(monitor.url)}
                 onDelete={() => handleDelete(monitor.id)}
               />

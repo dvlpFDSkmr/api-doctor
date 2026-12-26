@@ -1,31 +1,38 @@
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getUserFromCookies } from "@/lib/auth";
 import { checkWebsite } from "@/lib/checkWebsite";
-import { AppError } from "@/lib/errors";
-import { allowMethods, authed } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
-import { readText } from "@/lib/validation";
 
-// POST /api/monitors
-export default authed(async (req, res) => {
-  allowMethods(req, res, "POST");
-  const userId = req.user.id;
+// POST /api/monitors: check a website and save the result
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
 
-  // "example.com" becomes "https://example.com".
-  let text = readText(req.body?.url, "Address", 3, 500);
-  if (!text.includes("://")) text = `https://${text}`;
-  if (!text.startsWith("http") || !URL.canParse(text)) throw new AppError(400, "That is not a valid web address");
-  const { href: url, host, hostname, pathname } = new URL(text);
-  // A real domain has a dot, like "example.com". Only localhost has none.
-  if (!hostname.includes(".") && hostname !== "localhost") throw new AppError(400, "That is not a valid web address");
+  const user = await getUserFromCookies(req);
+  if (!user) return res.status(401).json({ error: "Please log in" });
+
+  // 1. clean the address: "google.com" becomes "https://google.com"
+  let address = String(req.body.url).trim();
+  if (!address.includes("://")) address = "https://" + address;
+  if (!address.startsWith("http") || !URL.canParse(address)) {
+    return res.status(400).json({ error: "That is not a valid web address" });
+  }
+
+  // a real website name has a dot, only localhost has none
+  const { href, host, hostname, pathname } = new URL(address);
+  if (!hostname.includes(".") && hostname !== "localhost") {
+    return res.status(400).json({ error: "That is not a valid web address" });
+  }
+
+  // 2. open the website
+  const facts = await checkWebsite(href);
+  if (!facts) return res.status(400).json({ error: "This website does not exist, or it is a private address" });
+
+  // 3. find the website of this user, or create it
   const name = pathname === "/" ? host : host + pathname;
+  let monitor = await prisma.monitor.findFirst({ where: { url: href, userId: user.id } });
+  if (!monitor) monitor = await prisma.monitor.create({ data: { name, url: href, userId: user.id } });
 
-  const facts = await checkWebsite(url);
-
-  // The same address twice gives the same monitor.
-  const monitor = await prisma.monitor.upsert({
-    where: { userId_url: { userId, url } },
-    update: {},
-    create: { name, url, userId },
-  });
+  // 4. save this check
   const check = await prisma.check.create({ data: { ...facts, monitorId: monitor.id } });
   res.status(201).json({ check });
-});
+}
