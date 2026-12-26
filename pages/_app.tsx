@@ -9,10 +9,8 @@ import Head from "next/head";
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
-    <MantineProvider>
-      <Head>
-        <title>API Doctor</title>
-      </Head>
+    <MantineProvider theme={{ primaryColor: "grape", primaryShade: 8 }}>
+      <Head><title>API Doctor</title></Head>
       <Notifications className="no-print" />
       <Component {...pageProps} />
     </MantineProvider>

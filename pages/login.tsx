@@ -1,4 +1,4 @@
-import { Button, Container, Paper, PasswordInput, Text, TextInput, Title } from "@mantine/core";
+import { Button, Card, Container, PasswordInput, Text, TextInput, Title } from "@mantine/core";
 import { IconLock, IconLogin, IconMail, IconUser } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
@@ -34,56 +34,24 @@ export default function LoginPage() {
 
   return (
     <Container size="xs" py={60}>
-      <Title ta="center">API Doctor</Title>
-      <Text ta="center" mb="lg">
-        Check a website, get a score and an AI report.
-      </Text>
+      <Card withBorder bg="grape.0" padding="xl">
+        <Title c="grape">API Doctor</Title>
+        <Text mb="lg">Check a website, get a score and an AI report.</Text>
 
-      <Paper withBorder p="lg">
-        <Title order={3} mb="md">
-          {isRegister ? "Register" : "Login"}
-        </Title>
+        <Title order={3} mb="sm">{isRegister ? "Register" : "Login"}</Title>
         <form onSubmit={handleSubmit}>
           {isRegister && (
-            <TextInput
-              mb="sm"
-              label="Name"
-              leftSection={<IconUser size={16} />}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
+            <TextInput label="Name" mb="sm" leftSection={<IconUser size={16} />} value={name} onChange={(e) => setName(e.target.value)} required />
           )}
-          <TextInput
-            mb="sm"
-            label="Email"
-            type="email"
-            leftSection={<IconMail size={16} />}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <PasswordInput
-            mb="sm"
-            label="Password"
-            leftSection={<IconLock size={16} />}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          {error && (
-            <Text c="red" mb="sm">
-              {error}
-            </Text>
-          )}
-          <Button type="submit" fullWidth leftSection={<IconLogin size={16} />}>
-            {isRegister ? "Register" : "Login"}
-          </Button>
+          <TextInput label="Email" type="email" mb="sm" leftSection={<IconMail size={16} />} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <PasswordInput label="Password" mb="sm" leftSection={<IconLock size={16} />} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {error && <Text c="red" mb="sm">{error}</Text>}
+          <Button type="submit" fullWidth leftSection={<IconLogin size={16} />}>{isRegister ? "Register" : "Login"}</Button>
         </form>
-        <Button variant="subtle" fullWidth mt="sm" onClick={switchForm}>
+        <Button variant="default" mt="sm" onClick={switchForm}>
           {isRegister ? "I already have an account" : "Create a new account"}
         </Button>
-      </Paper>
+      </Card>
     </Container>
   );
 }

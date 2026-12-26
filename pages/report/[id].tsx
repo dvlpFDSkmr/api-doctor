@@ -3,10 +3,11 @@ import { Alert, Badge, Button, Container, Group, List, Progress, Table, Text, Ti
 import { IconAlertTriangle, IconArrowLeft, IconCheck, IconDownload, IconSparkles, IconX } from "@tabler/icons-react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
-import { COLORS } from "@/components/MonitorTable";
+import { COLORS } from "@/components/MonitorCard";
 import { getUserFromCookies } from "@/lib/auth";
 import { formatDate } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
+import { getReport } from "@/lib/reports";
 import type { Check, Monitor } from "@/lib/types";
 
 export const getServerSideProps: GetServerSideProps = async ({ req, params }) => {
@@ -18,7 +19,9 @@ export const getServerSideProps: GetServerSideProps = async ({ req, params }) =>
     include: { monitor: { include: { checks: { orderBy: { id: "desc" }, take: 20 } } } },
   });
   if (!check) return { notFound: true };
-  return { props: { check: JSON.parse(JSON.stringify(check)) } };
+
+  const report = await getReport(check.id, user.id); // saved, or written by the AI now
+  return { props: { check: JSON.parse(JSON.stringify({ ...check, report })) } };
 };
 
 interface Props {
@@ -70,7 +73,7 @@ export default function ReportPage({ check }: Props) {
       {!report.byAi && (
         <Alert color="red" icon={<IconAlertTriangle />}>
           <Title order={2} c="red">AI is down right now</Title>
-          <Text>It could not write this report. This is a default report.</Text>
+          <Text>It could not write this report. This is a default report. Open it again later.</Text>
         </Alert>
       )}
 
@@ -104,7 +107,7 @@ export default function ReportPage({ check }: Props) {
         </Table.Thead>
         <Table.Tbody>
           <Row label="Status code" value={String(check.statusCode ?? "No answer")} expected="Below 400" isGood={check.status !== "DOWN"} />
-          <Row label="Response time" value={`${check.totalMs} ms`} expected="1000 ms or less" isGood={check.totalMs <= 1000} />
+          <Row label="Response time" value={`${check.totalMs} ms`} expected="2000 ms or less" isGood={check.totalMs <= 2000} />
           <Row label="Page size" value={`${check.sizeKb} KB`} expected="2000 KB or less" isGood={check.sizeKb <= 2000} />
           <Row label="HTTPS" value={check.https ? "Yes" : "No"} expected="Yes" isGood={check.https} />
           <Row label="Compression" value={check.compressed ? "On" : "Off"} expected="On" isGood={check.compressed} />
@@ -114,7 +117,7 @@ export default function ReportPage({ check }: Props) {
 
       <div className="no-print">
         <Title order={4} mt="lg" mb="xs">Response time history</Title>
-        <BarChart h={160} data={history} dataKey="time" withXAxis={false} series={[{ name: "ms", color: "blue" }]} />
+        <BarChart h={160} data={history} dataKey="time" withXAxis={false} series={[{ name: "ms", color: "grape" }]} />
       </div>
     </Container>
   );

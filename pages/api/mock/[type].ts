@@ -21,7 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ message: "I am healthy" });
 
     case "slow":
-      await wait(2000);
+      await wait(3000);
       return res.status(200).json({ message: "Sorry I am late" });
 
     case "error":

@@ -4,7 +4,7 @@ import { IconLogout, IconSearch, IconSparkles, IconWorld } from "@tabler/icons-r
 import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
-import MonitorTable from "@/components/MonitorTable";
+import MonitorCard from "@/components/MonitorCard";
 import { getUserFromCookies } from "@/lib/auth";
 import { send } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
@@ -28,29 +28,70 @@ interface Props {
   monitors: Monitor[];
 }
 
+// one box with a big number
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <Paper withBorder p="md" ta="center">
+      <Text size="sm">{label}</Text>
+      <Text fz={28} fw={700}>{value}</Text>
+    </Paper>
+  );
+}
+
 export default function HomePage({ name, monitors }: Props) {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [advice, setAdvice] = useState("Ask the AI which website you should fix first.");
-  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(""); // the address that is being checked
+  const [writing, setWriting] = useState(0); // how many reports the AI is writing now
   const [aiLoading, setAiLoading] = useState(false);
-  const [checkingId, setCheckingId] = useState(0); // which website is being checked
 
   function showError(error: unknown) {
     notifications.show({ color: "red", message: (error as Error).message });
   }
 
-  async function handleDiagnose(event: FormEvent) {
-    event.preventDefault();
-    setLoading(true);
+  // load the data again, but only if the user is still on this page
+  async function reload() {
+    if (window.location.pathname === "/") await router.replace("/");
+  }
+
+  // used by "Diagnose" and by "Check again"
+  async function checkWebsite(address: string) {
+    setChecking(address);
     try {
-      await send("POST", "/api/monitors", { url });
+      const { check } = await send("POST", "/api/monitors", { url: address });
       setUrl("");
-      await router.replace("/"); // reload the data
+      await reload();
+      writeReport(check.id); // no await: the AI works in the background
     } catch (error) {
       showError(error);
     }
-    setLoading(false);
+    setChecking("");
+  }
+
+  async function writeReport(checkId: number) {
+    setWriting((count) => count + 1);
+    try {
+      await send("POST", `/api/reports/${checkId}`);
+      await reload();
+    } catch (error) {
+      showError(error);
+    }
+    setWriting((count) => count - 1);
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    checkWebsite(url);
+  }
+
+  async function handleDelete(id: number) {
+    try {
+      await send("DELETE", `/api/monitors/${id}`);
+      await reload();
+    } catch (error) {
+      showError(error);
+    }
   }
 
   async function handleAskAi() {
@@ -62,26 +103,6 @@ export default function HomePage({ name, monitors }: Props) {
       showError(error);
     }
     setAiLoading(false);
-  }
-
-  async function handleCheckAgain(monitor: Monitor) {
-    setCheckingId(monitor.id);
-    try {
-      await send("POST", "/api/monitors", { url: monitor.url });
-      await router.replace("/");
-    } catch (error) {
-      showError(error);
-    }
-    setCheckingId(0);
-  }
-
-  async function handleDelete(monitor: Monitor) {
-    try {
-      await send("DELETE", `/api/monitors/${monitor.id}`);
-      await router.replace("/");
-    } catch (error) {
-      showError(error);
-    }
   }
 
   async function handleLogout() {
@@ -99,13 +120,11 @@ export default function HomePage({ name, monitors }: Props) {
     totalScore += lastCheck.score;
     totalTime += lastCheck.totalMs;
   }
-  const averageScore = Math.round(totalScore / monitors.length);
-  const averageTime = Math.round(totalTime / monitors.length);
 
   return (
-    <Container size="xl" py="lg">
+    <Container size="lg" py="lg">
       <Group justify="space-between">
-        <Title order={2}>API Doctor</Title>
+        <Title order={2} c="grape">API Doctor</Title>
         <Group>
           <Text>Hello, {name}</Text>
           <Button variant="outline" size="xs" leftSection={<IconLogout size={16} />} onClick={handleLogout}>Logout</Button>
@@ -113,18 +132,10 @@ export default function HomePage({ name, monitors }: Props) {
       </Group>
       <Divider my="md" />
 
-      <form onSubmit={handleDiagnose}>
+      <form onSubmit={handleSubmit}>
         <Group align="end">
-          <TextInput
-            flex={1}
-            label="Website"
-            placeholder="example.com"
-            leftSection={<IconWorld size={16} />}
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            required
-          />
-          <Button type="submit" loading={loading} leftSection={<IconSearch size={16} />}>Diagnose</Button>
+          <TextInput flex={1} label="Website" placeholder="example.com" leftSection={<IconWorld size={16} />} value={url} onChange={(event) => setUrl(event.target.value)} required />
+          <Button type="submit" loading={url !== "" && checking === url} leftSection={<IconSearch size={16} />}>Diagnose</Button>
         </Group>
       </form>
 
@@ -137,27 +148,26 @@ export default function HomePage({ name, monitors }: Props) {
             <Button size="xs" loading={aiLoading} leftSection={<IconSparkles size={16} />} onClick={handleAskAi}>Ask AI</Button>
           </Alert>
 
-          <Title order={3} mb="xs">My websites</Title>
-          <SimpleGrid cols={4} mb="lg">
-            <Paper p="md" ta="center" bg="blue.1">
-              <Text>Total websites</Text>
-              <Text fz={32} fw={700}>{monitors.length}</Text>
-            </Paper>
-            <Paper p="md" ta="center" bg="red.1">
-              <Text>Down</Text>
-              <Text fz={32} fw={700}>{down}</Text>
-            </Paper>
-            <Paper p="md" ta="center" bg="green.1">
-              <Text>Average score</Text>
-              <Text fz={32} fw={700}>{averageScore}/100</Text>
-            </Paper>
-            <Paper p="md" ta="center" bg="yellow.1">
-              <Text>Average time</Text>
-              <Text fz={32} fw={700}>{averageTime} ms</Text>
-            </Paper>
+          <SimpleGrid cols={4}>
+            <Stat label="Total websites" value={monitors.length} />
+            <Stat label="Down" value={down} />
+            <Stat label="Average score" value={`${Math.round(totalScore / monitors.length)}/100`} />
+            <Stat label="Average time" value={`${Math.round(totalTime / monitors.length)} ms`} />
           </SimpleGrid>
 
-          <MonitorTable monitors={monitors} checkingId={checkingId} onCheck={handleCheckAgain} onDelete={handleDelete} />
+          <Title order={3} my="md">My websites</Title>
+          <SimpleGrid cols={3}>
+            {monitors.map((monitor) => (
+              <MonitorCard
+                key={monitor.id}
+                monitor={monitor}
+                loading={checking === monitor.url}
+                writing={writing > 0}
+                onCheck={() => checkWebsite(monitor.url)}
+                onDelete={() => handleDelete(monitor.id)}
+              />
+            ))}
+          </SimpleGrid>
         </>
       )}
     </Container>
