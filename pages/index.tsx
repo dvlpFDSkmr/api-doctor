@@ -15,10 +15,10 @@ export const getServerSideProps: GetServerSideProps = async ({ req }) => {
   const user = await getUserFromCookies(req);
   if (!user) return { redirect: { destination: "/login", permanent: false } };
 
-  // my websites, each with its last 20 checks
+  // my websites, each with all its checks (newest first)
   const monitors = await prisma.monitor.findMany({
     where: { userId: user.id, checks: { some: {} } }, // with at least one check
-    include: { checks: { orderBy: { id: "desc" }, take: 20 } },
+    include: { checks: { orderBy: { id: "desc" } } },
     orderBy: { id: "desc" },
   });
 

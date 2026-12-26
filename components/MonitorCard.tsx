@@ -1,8 +1,8 @@
-import { Sparkline } from "@mantine/charts";
-import { Badge, Button, Card, Group, Progress, Text, Title } from "@mantine/core";
+import { Badge, Button, Card, Group, Paper, Progress, Text, Title } from "@mantine/core";
 import { IconFileText, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
+import { formatDate } from "@/lib/client";
 import type { Monitor } from "@/lib/types";
 
 export const COLORS = { UP: "green", SLOW: "orange", DOWN: "red" };
@@ -24,9 +24,6 @@ export default function MonitorCard({ monitor, loading, disabled, onCheck, onDel
   const last = monitor.checks[0]; // newest check
   const color = COLORS[last.status];
 
-  // old to new, for the chart
-  const times = monitor.checks.map((check) => check.totalMs).reverse();
-
   // uptime = how many checks were not DOWN
   const working = monitor.checks.filter((check) => check.status !== "DOWN");
   const uptime = Math.round((working.length / monitor.checks.length) * 100);
@@ -45,9 +42,13 @@ export default function MonitorCard({ monitor, loading, disabled, onCheck, onDel
 
       <Text fw={700} mt="sm">Score: {last.score}/100</Text>
       <Progress value={last.score} color={color} mb="sm" />
-      <Text size="sm">Uptime: {uptime}%</Text>
-      <Text size="sm">Time: {last.totalMs} ms</Text>
-      <Sparkline data={times} h={40} color="grape" my="sm" />
+
+      <Paper bg="grape.0" p="xs" mb="sm">
+        <Text size="sm" c={uptime >= 90 ? "green.9" : "red.9"}>Uptime: <b>{uptime}%</b></Text>
+        <Text size="sm" c={last.totalMs <= 2000 ? "green.9" : "red.9"}>Time: <b>{last.totalMs} ms</b></Text>
+        <Text size="sm">Total checks: <b>{monitor.checks.length}</b></Text>
+        <Text size="sm">Last checked: <b>{formatDate(last.createdAt)}</b></Text>
+      </Paper>
 
       <Button loading={opening} disabled={disabled} leftSection={<IconFileText size={16} />} onClick={openReport}>AI report</Button>
       <Group grow mt="xs">

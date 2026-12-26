@@ -16,12 +16,12 @@ I built API Doctor to learn how to work with things I don't control: other peopl
 
 ## Features
 
-- **Diagnose any website:** status, response time, size, HTTPS, compression and security headers
+- **Diagnose any website:** status, response time, size, HTTPS and compression
 - **Score out of 100** from fixed rules, so the same measurements always give the same score
-- **AI report** with a summary, probable causes and fixes in order of importance
+- **AI report** with a summary, probable causes (if something is wrong) and up to 3 fixes
 - **Ask AI** which of your websites needs attention first
-- **Dashboard** with a score, a response time chart and the uptime of each website
-- **Check history:** every check is saved, and a chart shows the latest response times
+- **Dashboard** with a score, the response time, the uptime, the total checks and the last check time of each website
+- **Check history:** every check is saved, and the uptime comes from all of them
 - **PDF export** of every report
 - **Private data:** each user only sees their own websites and reports
 - **Works without the AI:** if it doesn't answer, the score and standard advice are still shown
@@ -31,7 +31,7 @@ I built API Doctor to learn how to work with things I don't control: other peopl
 - **Next.js** (Pages Router): pages, API routes and server-side rendering
 - **React**: frontend components, state and forms
 - **TypeScript**: types for the whole project
-- **Mantine**: UI components and charts
+- **Mantine**: UI components
 - **PostgreSQL**: database
 - **Prisma**: ORM, schema and migrations
 - **Google Gemini**, through the `openai` package: AI reports
@@ -66,7 +66,7 @@ flowchart LR
 | Does it answer within 2 seconds? | 20 |
 | Does it use HTTPS? | 20 |
 | Does it compress its files? | 20 |
-| Does it send a security header (`X-Frame-Options`)? | 20 |
+| Is the page 2000 KB or smaller? | 20 |
 
 | Status | Meaning |
 |---|---|
