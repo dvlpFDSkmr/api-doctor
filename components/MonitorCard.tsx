@@ -1,9 +1,8 @@
 import { Badge, Button, Card, Group, Paper, Progress, Text, Title } from "@mantine/core";
-import { IconFileText, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { formatDate, formatTime } from "@/lib/client";
-import { MAX_MS, type Monitor } from "@/lib/types";
+import type { Monitor } from "@/lib/types";
 
 export const COLORS = { UP: "green", SLOW: "orange", DOWN: "red" };
 
@@ -23,6 +22,7 @@ export default function MonitorCard({ monitor, loading, disabled, onCheck, onDel
   const [opening, setOpening] = useState(false);
   const last = monitor.checks[0]; // newest check
   const color = COLORS[last.status];
+  const speed = last.status === "DOWN" ? "not measured" : formatTime(last.totalMs);
 
   // uptime = how many checks were not DOWN
   const working = monitor.checks.filter((check) => check.status !== "DOWN");
@@ -35,26 +35,25 @@ export default function MonitorCard({ monitor, loading, disabled, onCheck, onDel
   }
 
   return (
-    <Card withBorder>
+    <Card withBorder bg="grape.0">
       <Title order={4} lineClamp={1}>{monitor.name}</Title>
-      <Badge color={color} my="xs">{last.status}</Badge>
+      <Badge radius="sm" color={color} my="xs">{last.status}</Badge>
       <Text size="sm" h={65} lineClamp={3}>{last.report.summary || MESSAGES[last.status]}</Text>
 
-      <Text fw={700} mt="sm">Score: {last.score}/100</Text>
-      <Progress value={last.score} color={color} mb="sm" />
+      <Text fw={700}>Score: {last.score}/100</Text>
+      <Progress value={last.score} color={color} />
 
-      <Paper bg="grape.0" p="xs" mb="sm">
-        <Text size="sm" c={uptime >= 90 ? "green.9" : "red.9"}>Uptime: <b>{uptime}%</b></Text>
-        {last.status === "DOWN" && <Text size="sm" c="red.9">Speed: <b>not measured</b></Text>}
-        {last.status !== "DOWN" && <Text size="sm" c={last.totalMs <= MAX_MS ? "green.9" : "red.9"}>Speed: <b>{formatTime(last.totalMs)}</b></Text>}
-        <Text size="sm">Total checks: <b>{monitor.checks.length}</b></Text>
-        <Text size="sm">Last checked: <b>{formatDate(last.createdAt)}</b></Text>
+      <Paper bg="white" p="xs" my="sm">
+        <Text size="sm" c={uptime >= 90 ? "green" : "red"}>Uptime: {uptime}%</Text>
+        <Text size="sm" c={last.status === "UP" ? "green" : "red"}>Speed: {speed}</Text>
+        <Text size="sm">Total checks: {monitor.checks.length}</Text>
+        <Text size="sm">Last checked: {formatDate(last.createdAt)}</Text>
       </Paper>
 
-      <Button loading={opening} disabled={disabled} leftSection={<IconFileText size={16} />} onClick={openReport}>AI report</Button>
+      <Button onClick={openReport} loading={opening} disabled={disabled}>AI report</Button>
       <Group grow mt="xs">
-        <Button variant="default" size="xs" loading={loading} leftSection={<IconRefresh size={14} />} onClick={onCheck}>Check again</Button>
-        <Button variant="outline" color="red" size="xs" leftSection={<IconTrash size={14} />} onClick={onDelete}>Delete</Button>
+        <Button size="xs" variant="default" onClick={onCheck} loading={loading}>Check again</Button>
+        <Button size="xs" variant="outline" color="red" onClick={onDelete}>Delete</Button>
       </Group>
     </Card>
   );

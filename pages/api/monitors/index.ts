@@ -4,12 +4,16 @@ import { prisma } from "@/lib/prisma";
 
 // POST /api/monitors: check a website and save the result
 export default withUser("POST", async (req, res, user) => {
-  // 1. clean the address: "google.com" becomes "https://google.com"
+  // 1. clean the address
   let address = String(req.body.url).trim();
+  // "google.com" becomes "https://google.com"
   if (!address.includes("://")) address = "https://" + address;
   const isWebAddress = address.startsWith("http://") || address.startsWith("https://");
   const hasDot = address.includes(".") || address.includes("//localhost"); // a real name has a dot
-  if (!isWebAddress || !hasDot || !URL.canParse(address)) return res.status(400).json({ error: "That is not a valid web address" });
+ 
+  // like ab cd.e is invalid address
+  if (!isWebAddress || !hasDot || !URL.canParse(address))
+    return res.status(400).json({ error: "That is not a valid web address" });
   const { href, host, pathname } = new URL(address);
 
   // 2. open the website

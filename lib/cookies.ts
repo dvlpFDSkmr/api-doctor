@@ -3,6 +3,8 @@ import { TOKEN_MAX_AGE_SECONDS } from "./jwt";
 // cookie name
 export const AUTH_COOKIE = "apidoctor_token";
 
+// HttpOnly :: Page ka JavaScript ise padh nahi sakta
+// SameSite=Lax :: Doosri website ke form se yeh cookie nahi jati
 function buildCookie(value: string, maxAge: number): string {
   const parts = [`${AUTH_COOKIE}=${value}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${maxAge}`];
   // push secure on prod

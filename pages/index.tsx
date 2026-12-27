@@ -1,6 +1,16 @@
-import { Alert, Button, Container, Divider, Group, Paper, SimpleGrid, Text, TextInput, Title } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { IconLogout, IconSearch, IconSparkles, IconWorld } from "@tabler/icons-react";
+import {
+  Alert,
+  Button,
+  Card,
+  Container,
+  Divider,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
@@ -33,12 +43,12 @@ interface Props {
 }
 
 // one box with a big number
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <Paper withBorder p="md" ta="center">
+    <Card withBorder bg={color} ta="center">
       <Text size="sm">{label}</Text>
-      <Text fz={28} fw={700}>{value}</Text>
-    </Paper>
+      <Title order={2}>{value}</Title>
+    </Card>
   );
 }
 
@@ -48,20 +58,23 @@ export default function HomePage({ name, monitors }: Props) {
   const [advice, setAdvice] = useState("Ask the AI which website you should fix first.");
   const [checking, setChecking] = useState(""); // the address that is being checked
   const [aiLoading, setAiLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function showError(error: unknown) {
-    notifications.show({ color: "red", message: (error as Error).message });
+  function showError(problem: unknown) {
+    setError((problem as Error).message);
+    window.scrollTo(0, 0); // the error is at the top of the page
   }
 
   // used by "Diagnose" and by "Check again"
   async function checkWebsite(address: string) {
+    setError("");
     setChecking(address);
     try {
       await send("POST", "/api/monitors", { url: address });
       setUrl("");
       await router.replace("/"); // runs getServerSideProps again
-    } catch (error) {
-      showError(error);
+    } catch (problem) {
+      showError(problem);
     }
     setChecking("");
   }
@@ -72,21 +85,23 @@ export default function HomePage({ name, monitors }: Props) {
   }
 
   async function handleDelete(id: number) {
+    setError("");
     try {
       await send("DELETE", `/api/monitors/${id}`);
       await router.replace("/");
-    } catch (error) {
-      showError(error);
+    } catch (problem) {
+      showError(problem);
     }
   }
 
   async function handleAskAi() {
+    setError("");
     setAiLoading(true);
     try {
       const data = await send("POST", "/api/summary");
       setAdvice(data.summary);
-    } catch (error) {
-      showError(error);
+    } catch (problem) {
+      showError(problem);
     }
     setAiLoading(false);
   }
@@ -110,53 +125,77 @@ export default function HomePage({ name, monitors }: Props) {
 
   return (
     <Container size="lg" py="lg">
-      <Group justify="space-between">
-        <Title order={2} c="grape">API Doctor</Title>
-        <Group>
-          <Text>Hello, {name}</Text>
-          <Button variant="outline" size="xs" leftSection={<IconLogout size={16} />} onClick={handleLogout}>Logout</Button>
+      <Stack>
+        <Group justify="space-between">
+          <Title order={2} c="grape">
+            API Doctor
+          </Title>
+          <Group>
+            <Text>Hello, {name}</Text>
+            <Button size="xs" variant="outline" onClick={handleLogout}>
+              Logout
+            </Button>
+          </Group>
         </Group>
-      </Group>
-      <Divider my="md" />
+        <Divider />
 
-      <form onSubmit={handleSubmit}>
-        <Group align="end">
-          <TextInput flex={1} label="Website" placeholder="example.com" leftSection={<IconWorld size={16} />} value={url} onChange={(event) => setUrl(event.target.value)} required />
-          <Button type="submit" loading={url !== "" && checking === url} leftSection={<IconSearch size={16} />}>Diagnose</Button>
-        </Group>
-      </form>
+        <form onSubmit={handleSubmit}>
+          <Group align="end">
+            <TextInput
+              label="Website"
+              placeholder="example.com"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              required
+              flex={1}
+            />
+            <Button type="submit" loading={url !== "" && checking === url}>
+              Diagnose
+            </Button>
+          </Group>
+        </form>
+        {error && <Text c="red">{error}</Text>}
 
-      {monitors.length === 0 && <Text mt="xl">No websites yet. Add your first website.</Text>}
+        {monitors.length === 0 && <Text>No websites yet. Add your first website.</Text>}
 
-      {monitors.length > 0 && (
-        <>
-          <Alert my="lg" title="AI advice" icon={<IconSparkles />}>
-            <Text size="sm" mb="sm">{advice}</Text>
-            <Button size="xs" loading={aiLoading} leftSection={<IconSparkles size={16} />} onClick={handleAskAi}>Ask AI</Button>
-          </Alert>
+        {monitors.length > 0 && (
+          <>
+            <Alert title="AI advice">
+              <Text size="sm" mb="sm">
+                {advice}
+              </Text>
+              <Button size="xs" onClick={handleAskAi} loading={aiLoading}>
+                Ask AI
+              </Button>
+            </Alert>
 
-          <SimpleGrid cols={4}>
-            <Stat label="Total websites" value={monitors.length} />
-            <Stat label="Down" value={down} />
-            <Stat label="Average score" value={`${Math.round(totalScore / monitors.length)}/100`} />
-            <Stat label="Average speed" value={working > 0 ? formatTime(totalTime / working) : "-"} />
-          </SimpleGrid>
-
-          <Title order={3} my="md">My websites</Title>
-          <SimpleGrid cols={3}>
-            {monitors.map((monitor) => (
-              <MonitorCard
-                key={monitor.id}
-                monitor={monitor}
-                loading={checking === monitor.url}
-                disabled={checking !== ""}
-                onCheck={() => checkWebsite(monitor.url)}
-                onDelete={() => handleDelete(monitor.id)}
+            <SimpleGrid cols={4}>
+              <Stat label="Total websites" value={monitors.length} color="blue.1" />
+              <Stat label="Down" value={down} color="red.1" />
+              <Stat label="Average score" value={`${Math.round(totalScore / monitors.length)}/100`} color="green.1" />
+              <Stat
+                label="Average speed"
+                value={working > 0 ? formatTime(totalTime / working) : "-"}
+                color="yellow.1"
               />
-            ))}
-          </SimpleGrid>
-        </>
-      )}
+            </SimpleGrid>
+
+            <Title order={3}>My websites</Title>
+            <SimpleGrid cols={3}>
+              {monitors.map((monitor) => (
+                <MonitorCard
+                  key={monitor.id}
+                  monitor={monitor}
+                  loading={checking === monitor.url}
+                  disabled={checking !== ""}
+                  onCheck={() => checkWebsite(monitor.url)}
+                  onDelete={() => handleDelete(monitor.id)}
+                />
+              ))}
+            </SimpleGrid>
+          </>
+        )}
+      </Stack>
     </Container>
   );
 }

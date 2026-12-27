@@ -1,5 +1,4 @@
-import { Button, Card, Container, PasswordInput, Text, TextInput, Title } from "@mantine/core";
-import { IconLock, IconLogin, IconMail, IconUser } from "@tabler/icons-react";
+import { Button, Card, Container, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
 import { send } from "@/lib/client";
@@ -33,24 +32,26 @@ export default function LoginPage() {
   }
 
   return (
-    <Container size="xs" py={60}>
-      <Card withBorder bg="grape.0" padding="xl">
+    <Container size="xs" py="xl">
+      <Card withBorder bg="grape.0">
         <Title c="grape">API Doctor</Title>
-        <Text mb="lg">Check a website, get a score and an AI report.</Text>
+        <Text>Check a website, get a score and an AI report.</Text>
+        <Title order={3} my="md">{isRegister ? "Register" : "Login"}</Title>
 
-        <Title order={3} mb="sm">{isRegister ? "Register" : "Login"}</Title>
         <form onSubmit={handleSubmit}>
-          {isRegister && (
-            <TextInput label="Name" mb="sm" leftSection={<IconUser size={16} />} value={name} onChange={(e) => setName(e.target.value)} required />
-          )}
-          <TextInput label="Email" type="email" mb="sm" leftSection={<IconMail size={16} />} value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <PasswordInput label="Password" mb="sm" leftSection={<IconLock size={16} />} value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {error && <Text c="red" mb="sm">{error}</Text>}
-          <Button type="submit" fullWidth leftSection={<IconLogin size={16} />}>{isRegister ? "Register" : "Login"}</Button>
+          <Stack>
+            {isRegister && (
+              <TextInput label="Name" value={name} onChange={(event) => setName(event.target.value)} required />
+            )}
+            <TextInput label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <PasswordInput label="Password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            {error && <Text c="red">{error}</Text>}
+            <Button type="submit">{isRegister ? "Register" : "Login"}</Button>
+            <Button variant="default" onClick={switchForm}>
+              {isRegister ? "I already have an account" : "Create a new account"}
+            </Button>
+          </Stack>
         </form>
-        <Button variant="default" mt="sm" onClick={switchForm}>
-          {isRegister ? "I already have an account" : "Create a new account"}
-        </Button>
       </Card>
     </Container>
   );
