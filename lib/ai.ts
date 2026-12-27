@@ -3,14 +3,20 @@ import { MAX_KB, MAX_MS, type Report } from "./types";
 
 // Sends a question and some data to the AI, gives back its answer as text.
 export async function askAi(question: string, data: object) {
-  const client = new OpenAI({ apiKey: process.env.AI_API_KEY, baseURL: process.env.AI_BASE_URL, timeout: 15000, maxRetries: 1 });
+  const client = new OpenAI({
+    apiKey: process.env.AI_API_KEY,
+    baseURL: process.env.AI_BASE_URL, // opeanAI package sent on google gemini
+    timeout: 15000,
+    maxRetries: 1,
+  });
 
   const answer = await client.chat.completions.create({
     model: process.env.AI_MODEL ?? "",
     reasoning_effort: "low", // think less, answer faster
     messages: [{ role: "user", content: question + "\n\nData: " + JSON.stringify(data) }],
   });
-  return answer.choices[0].message.content ?? "";
+  // answer comes in list pick first one
+  return answer.choices[0].message.content ?? ""; 
 }
 
 const REPORT_QUESTION = `You are a web expert. Explain the result of this website check to the owner in simple words.
@@ -43,7 +49,7 @@ export async function writeReport(facts: object): Promise<Report> {
   try {
     const text = await askAi(REPORT_QUESTION, facts);
     const json = text.replace("```json", "").replace("```", ""); // the AI often adds these marks
-    const data = JSON.parse(json);
+    const data = JSON.parse(json); // text to object
     if (!data.summary || !data.causes || !data.fixes) return DEFAULT_REPORT;
     return { byAi: true, ...data };
   } catch (error) {

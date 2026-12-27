@@ -14,6 +14,13 @@ export default withUser("POST", async (req, res, user) => {
   // like ab cd.e is invalid address
   if (!isWebAddress || !hasDot || !URL.canParse(address))
     return res.status(400).json({ error: "That is not a valid web address" });
+  
+  // const myUrl = new URL("https://example.com");
+
+  // href :: full address, [https://example.com]
+  // host :: name and port, [example.com:8080]
+  // pathname :: part after name, ["/products/shoes"	Domain/port ke baad ka rasta (path)]
+
   const { href, host, pathname } = new URL(address);
 
   // 2. open the website
