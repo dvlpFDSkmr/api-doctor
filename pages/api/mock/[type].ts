@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { gzipSync } from "zlib";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -34,6 +35,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     case "hang":
       await delay(60000); // 1 min delay
       return res.status(200).json({ message: "Is anyone still there?" });
+
+    case "compressed":
+      // 50 KB of text, sent as a small gzip file
+      res.setHeader("Content-Encoding", "gzip");
+      return res.status(200).send(gzipSync("hello ".repeat(8500)));
+
+    case "blocked":
+      return res.status(403).json({ message: "No robots here" });
 
     case "redirect":
       return res.redirect(302, "/api/mock/ok");

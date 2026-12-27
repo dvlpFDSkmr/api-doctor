@@ -42,7 +42,6 @@ model Check {
   sizeKb      Int
   https       Boolean
   compressed  Boolean
-  safeHeaders Boolean
   score       Int
   report      Json        @default("{}")
   createdAt   DateTime    @default(now())

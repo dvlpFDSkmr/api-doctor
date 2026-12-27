@@ -16,7 +16,7 @@ I built API Doctor to learn how to work with things I don't control: other peopl
 
 ## Features
 
-- **Diagnose any website:** status, response time, size, HTTPS and compression
+- **Diagnose any website:** does it open, speed, HTML size, HTTPS and compression
 - **Score out of 100** from fixed rules, so the same measurements always give the same score
 - **AI report** with a summary, probable causes (if something is wrong) and up to 3 fixes
 - **Ask AI** which of your websites needs attention first
@@ -66,15 +66,15 @@ flowchart LR
 | Does it answer within 2 seconds? | 20 |
 | Does it use HTTPS? | 20 |
 | Does it compress its files? | 20 |
-| Is the page 2000 KB or smaller? | 20 |
+| Is the HTML file 100 KB or smaller? | 20 |
 
 | Status | Meaning |
 |---|---|
 | `UP` | Works and answers within 2 seconds |
 | `SLOW` | Works, but needs more than 2 seconds |
-| `DOWN` | No answer, or a status code of 400 or higher. The score is 0. |
+| `DOWN` | No answer, or an error such as 404 or 500. The score is 0 and nothing else is measured. |
 
-The AI never decides the score. It only explains it.
+The AI never decides the score. It only explains it. Websites that block automatic checks (401, 403 or 429) are not saved, because we would only measure their block page.
 
 ## Security
 
@@ -143,6 +143,8 @@ The project has its own small websites for testing. They only exist during devel
 | `http://localhost:3000/api/mock/ok` | Fast and healthy |
 | `http://localhost:3000/api/mock/slow` | Answers after 3 seconds |
 | `http://localhost:3000/api/mock/error` | Answers with `503` |
+| `http://localhost:3000/api/mock/compressed` | Sent with gzip compression |
+| `http://localhost:3000/api/mock/blocked` | Blocks automatic checks |
 | `http://localhost:3000/api/mock/hang` | Doesn't answer in time |
 | `http://localhost:3000/api/mock/redirect` | Redirects to the healthy one |
 
@@ -176,7 +178,7 @@ api-doctor/
 │   ├── checkWebsite.ts    visit, score and SSRF protection
 │   ├── ai.ts              prompts, AI reports and standard advice
 │   ├── client.ts          requests from the browser
-│   └── ...                auth, jwt, cookies, password, prisma, types
+│   └── ...                auth, jwt, cookies, password, middleware, prisma, types
 ├── pages/
 │   ├── api/
 │   │   ├── auth/      register, login, logout, me
@@ -198,7 +200,7 @@ api-doctor/
 - What SSRF is, and why checking only the text of an address isn't enough
 - Loading page data on the server with `getServerSideProps`
 - Modelling related tables (User → Monitors → Checks) with Prisma
-- Checking the login on the server in every private route
+- Writing one small middleware that checks the login for every private route
 - Building a clean interface quickly with a component library
 - Turning a normal page into a PDF with print CSS
 

@@ -2,13 +2,13 @@ import { Badge, Button, Card, Group, Paper, Progress, Text, Title } from "@manti
 import { IconFileText, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
-import { formatDate } from "@/lib/client";
-import type { Monitor } from "@/lib/types";
+import { formatDate, formatTime } from "@/lib/client";
+import { MAX_MS, type Monitor } from "@/lib/types";
 
 export const COLORS = { UP: "green", SLOW: "orange", DOWN: "red" };
 
 // shown until the AI report was opened once
-const MESSAGES = { UP: "The website works and is fast.", SLOW: "The website works, but it is slow.", DOWN: "The website does not work right now." };
+const MESSAGES = { UP: "The website opens and is fast.", SLOW: "The website opens, but it is slow.", DOWN: "The website does not open right now." };
 
 interface Props {
   monitor: Monitor;
@@ -45,7 +45,8 @@ export default function MonitorCard({ monitor, loading, disabled, onCheck, onDel
 
       <Paper bg="grape.0" p="xs" mb="sm">
         <Text size="sm" c={uptime >= 90 ? "green.9" : "red.9"}>Uptime: <b>{uptime}%</b></Text>
-        <Text size="sm" c={last.totalMs <= 2000 ? "green.9" : "red.9"}>Time: <b>{last.totalMs} ms</b></Text>
+        {last.status === "DOWN" && <Text size="sm" c="red.9">Speed: <b>not measured</b></Text>}
+        {last.status !== "DOWN" && <Text size="sm" c={last.totalMs <= MAX_MS ? "green.9" : "red.9"}>Speed: <b>{formatTime(last.totalMs)}</b></Text>}
         <Text size="sm">Total checks: <b>{monitor.checks.length}</b></Text>
         <Text size="sm">Last checked: <b>{formatDate(last.createdAt)}</b></Text>
       </Paper>

@@ -1,3 +1,7 @@
+// Our limits. Used for the score and shown in the report.
+export const MAX_MS = 2000; // 2 seconds
+export const MAX_KB = 100; // only the HTML file, without pictures
+
 // What we measured on one visit
 export interface Facts {
   status: "UP" | "SLOW" | "DOWN";
@@ -6,7 +10,6 @@ export interface Facts {
   sizeKb: number;
   https: boolean;
   compressed: boolean;
-  safeHeaders: boolean; // only saved, not used for the score
   score: number;
 }
 

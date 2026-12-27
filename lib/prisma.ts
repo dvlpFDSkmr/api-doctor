@@ -11,3 +11,5 @@ function createClient() {
 export const prisma = globalForPrisma.prisma ?? createClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+// In dev mode NextJs runs file on every save, making new prisma client to connect to postgres, that is why we put 1st client on globalThis to use that again

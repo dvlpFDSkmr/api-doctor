@@ -5,9 +5,9 @@ import Link from "next/link";
 import { COLORS } from "@/components/MonitorCard";
 import { writeReport } from "@/lib/ai";
 import { getUserFromCookies } from "@/lib/auth";
-import { formatDate } from "@/lib/client";
+import { formatDate, formatTime } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
-import type { Check, Report } from "@/lib/types";
+import { MAX_KB, MAX_MS, type Check, type Report } from "@/lib/types";
 
 // SSR: runs on the server before the page opens
 export const getServerSideProps: GetServerSideProps = async ({ req, params }) => {
@@ -54,6 +54,8 @@ function Row({ label, value, expected, isGood }: { label: string; value: string;
 export default function ReportPage({ check }: Props) {
   const monitor = check.monitor;
   const report = check.report;
+  const opens = check.status !== "DOWN";
+  const reason = check.statusCode ? `error ${check.statusCode}` : "no answer";
 
   return (
     <Container size="sm" py="md">
@@ -114,13 +116,20 @@ export default function ReportPage({ check }: Props) {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          <Row label="Status code" value={String(check.statusCode ?? "No answer")} expected="Below 400" isGood={check.status !== "DOWN"} />
-          <Row label="Response time" value={`${check.totalMs} ms`} expected="2000 ms or less" isGood={check.totalMs <= 2000} />
-          <Row label="Page size" value={`${check.sizeKb} KB`} expected="2000 KB or less" isGood={check.sizeKb <= 2000} />
-          <Row label="HTTPS" value={check.https ? "Yes" : "No"} expected="Yes" isGood={check.https} />
-          <Row label="Compression" value={check.compressed ? "On" : "Off"} expected="On" isGood={check.compressed} />
+          <Row label="Does it open?" value={opens ? "Yes" : `No (${reason})`} expected="Yes" isGood={opens} />
+          {opens && (
+            <>
+              <Row label="Speed" value={formatTime(check.totalMs)} expected={`${MAX_MS / 1000} seconds or less`} isGood={check.totalMs <= MAX_MS} />
+              <Row label="Size of the HTML file" value={`${check.sizeKb} KB`} expected={`${MAX_KB} KB or less`} isGood={check.sizeKb <= MAX_KB} />
+              <Row label="Secure connection (HTTPS)" value={check.https ? "Yes" : "No"} expected="Yes" isGood={check.https} />
+              <Row label="Compressed before sending" value={check.compressed ? "Yes" : "No"} expected="Yes" isGood={check.compressed} />
+            </>
+          )}
         </Table.Tbody>
       </Table>
+      <Text size="sm" c="dimmed" mt="xs">
+        {opens ? "We opened the page once. Pictures and scripts are not counted. Every green tick gives 20 points." : "The website did not open, so we could not measure anything else."}
+      </Text>
     </Container>
   );
 }

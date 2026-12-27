@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import type { Report } from "./types";
+import { MAX_KB, MAX_MS, type Report } from "./types";
 
 // Sends a question and some data to the AI, gives back its answer as text.
 export async function askAi(question: string, data: object) {
@@ -20,7 +20,13 @@ Answer only with JSON in this form:
   "causes": ["1 to 3 probable causes, or an empty list if the status is UP"],
   "fixes": [{ "title": "short instruction", "how": "1 or 2 sentences" }]
 }
-Give 1 to 3 fixes, the most important first. Never invent numbers.`;
+Give 1 to 3 fixes, the most important first. Never invent numbers.
+
+What the data means:
+- totalMs: time to get the page. Good is ${MAX_MS} or less.
+- sizeKb: size of the HTML file only, without pictures. Good is ${MAX_KB} or less.
+- https and compressed: good is true.
+- If the status is DOWN, only status and statusCode were measured. statusCode null means it did not open at all.`;
 
 // We show this when the AI does not answer.
 const DEFAULT_REPORT: Report = {

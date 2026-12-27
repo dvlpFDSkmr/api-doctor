@@ -6,7 +6,7 @@ import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
 import MonitorCard from "@/components/MonitorCard";
 import { getUserFromCookies } from "@/lib/auth";
-import { send } from "@/lib/client";
+import { formatTime, send } from "@/lib/client";
 import { prisma } from "@/lib/prisma";
 import type { Monitor } from "@/lib/types";
 
@@ -102,10 +102,11 @@ export default function HomePage({ name, monitors }: Props) {
   let totalTime = 0;
   for (const monitor of monitors) {
     const lastCheck = monitor.checks[0];
-    if (lastCheck.status === "DOWN") down++;
     totalScore += lastCheck.score;
-    totalTime += lastCheck.totalMs;
+    if (lastCheck.status === "DOWN") down++;
+    else totalTime += lastCheck.totalMs; // a website that is down has no speed
   }
+  const working = monitors.length - down;
 
   return (
     <Container size="lg" py="lg">
@@ -138,7 +139,7 @@ export default function HomePage({ name, monitors }: Props) {
             <Stat label="Total websites" value={monitors.length} />
             <Stat label="Down" value={down} />
             <Stat label="Average score" value={`${Math.round(totalScore / monitors.length)}/100`} />
-            <Stat label="Average time" value={`${Math.round(totalTime / monitors.length)} ms`} />
+            <Stat label="Average speed" value={working > 0 ? formatTime(totalTime / working) : "-"} />
           </SimpleGrid>
 
           <Title order={3} my="md">My websites</Title>

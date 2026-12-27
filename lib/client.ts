@@ -12,6 +12,11 @@ export async function send(method: string, path: string, body: object = {}) {
   return data;
 }
 
+// 1148 becomes "1.15 seconds"
+export function formatTime(ms: number) {
+  return (ms / 1000).toFixed(2) + " seconds";
+}
+
 export function formatDate(date: string) {
   return new Date(date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 }
